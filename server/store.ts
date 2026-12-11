@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { initialCategories, defaults, type Catalog, type Category, type Site } from '../catalog.ts'
+import { initialCategories, defaults, type Directory, type Admin, type Category, type Site } from '../catalog.ts'
 
 export function connect(file: string) {
   const db = new DatabaseSync(file)
@@ -54,10 +54,22 @@ export function connect(file: string) {
       PRAGMA user_version = 4;
       COMMIT;`)
   }
+  if (version < 5) {
+    db.exec(`BEGIN IMMEDIATE;
+      CREATE TABLE admins (ip TEXT PRIMARY KEY NOT NULL, note TEXT NOT NULL);
+      INSERT INTO admins VALUES ('109.131.16.44', '默认管理员');
+      UPDATE catalog_state SET revision = revision + 1;
+      PRAGMA user_version = 5;
+      COMMIT;`)
+  }
   return db
 }
 
-export function readCatalog(db: DatabaseSync): Catalog {
+export function readAdmins(db: DatabaseSync): Admin[] {
+  return db.prepare('SELECT ip,note FROM admins ORDER BY rowid').all() as Admin[]
+}
+
+export function readCatalog(db: DatabaseSync): Directory {
   const revision = Number(db.prepare('SELECT revision FROM catalog_state').get()?.revision)
   const categories = db.prepare('SELECT id,name,icon FROM categories ORDER BY position,id').all() as Category[]
   const sites = db.prepare('SELECT id,name,url,categoryId,tags,icon FROM sites ORDER BY position,id DESC')

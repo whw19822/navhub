@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test test/*.test.mjs",
     "dev": "node server/index.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts --production"

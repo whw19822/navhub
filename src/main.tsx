@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight, ArrowUpDown, Check, Command, Folders, Link2,
-  FolderCog, LayoutGrid, Pencil, Plus, X,
+  FolderCog, LayoutGrid, Pencil, Plus, ShieldUser, X,
 } from 'lucide-react'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { GlassSearch } from '@/components/liquid-glass/glass-search'
@@ -14,6 +14,7 @@ import { ThemeButton } from './ThemeButton'
 import { Flight } from './Flight'
 import { Editor } from './Panels'
 import { CategorySymbol } from './CategoryIcons'
+import { Administration } from './Administration'
 import { Categories } from './Categories'
 import { SortList } from './SortList'
 import '@fontsource-variable/inter/index.css'
@@ -61,7 +62,7 @@ function Search({ data }: { data: Catalog }) {
 }
 
 function WebsiteCard({ site, category, edit, grip }: {
-  site: Site, category: string, edit: () => void, grip?: ReactNode
+  site: Site, category: string, edit?: () => void, grip?: ReactNode
 }) {
   const address = site.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
   const labels = site.tags.length ? site.tags : [category]
@@ -80,16 +81,16 @@ function WebsiteCard({ site, category, edit, grip }: {
   return <GlassCard blur={11} tint={0.85} optics={cardOptics} className="site-card group relative h-full rounded-[20px] [--glass-tint:#fff] dark:[--glass-tint:#1e273a] [&>span[aria-hidden]]:shadow-none!">
     {grip ? <div className="card-link">{content}</div> :
       <a href={site.url} title={site.name + ' · ' + site.url} target="_blank" rel="noopener noreferrer"
-        className="card-link" onContextMenu={event => { event.preventDefault(); edit() }}>
+        className="card-link" onContextMenu={edit ? event => { event.preventDefault(); edit() } : undefined}>
         {content}
-        <ArrowUpRight size={16} className="visit-icon absolute group-hover:opacity-0 group-focus-within:opacity-0"/>
+        <ArrowUpRight size={16} className={edit ? 'visit-icon absolute group-hover:opacity-0 group-focus-within:opacity-0' : 'visit-icon absolute'}/>
       </a>}
-    <div className="card-action absolute">
+    {(grip || edit) && <div className="card-action absolute">
       {grip || <button aria-label={'编辑' + site.name} title="编辑网站" onClick={edit}
         className="row-action edit opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
         <Pencil size={15}/>
       </button>}
-    </div>
+    </div>}
   </GlassCard>
 }
 
@@ -99,8 +100,16 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [editor, setEditor] = useState<{ open: boolean, site?: Site, categoryId: number, key: number }>({ open: false, categoryId: 0, key: 0 })
   const [manager, setManager] = useState({ open: false, key: 0 })
-  const { data, save, offline, reload } = useCatalog(!!order || editor.open || manager.open)
-  const { categories, sites } = data
+  const [admin, setAdmin] = useState({ open: false, key: 0 })
+  const { data, save, offline, reload } = useCatalog(!!order || editor.open || manager.open || admin.open)
+  const { categories, sites, isAdmin } = data
+  useEffect(() => {
+    if (isAdmin) return
+    setOrder(null)
+    setAdmin(prev => prev.open ? { ...prev, open: false } : prev)
+    setManager(prev => prev.open ? { ...prev, open: false } : prev)
+    setEditor(prev => prev.site && prev.open ? { ...prev, open: false } : prev)
+  }, [isAdmin])
   const active = categories.some(c => c.id === group) ? group : 0
   const selected = categories.filter(c => !active || c.id === active)
   const options = [
@@ -133,10 +142,13 @@ function App() {
         <Search data={data}/>
         <div className="actions flex items-center justify-end gap-2">
           <ThemeButton/>
+          {isAdmin && <GlassButton size="lg" material="tinted" className="w-12 !px-0 bg-[#edf2fb] text-slate-700 dark:bg-[#27324a] dark:text-slate-100"
+            icon={<ShieldUser/>} aria-label="管理员与备份" title="管理员与备份" disabled={!!order}
+            onClick={() => setAdmin({ key: admin.key + 1, open: true })}/>}
           <span aria-hidden className="action-divider"/>
-          <GlassButton size="lg" material="tinted" className="manage-button bg-[#edf2fb] text-slate-800 dark:bg-[#27324a] dark:text-slate-100"
+          {isAdmin && <GlassButton size="lg" material="tinted" className="manage-button bg-[#edf2fb] text-slate-800 dark:bg-[#27324a] dark:text-slate-100"
             aria-label="管理分类" title="管理分类" icon={<FolderCog/>} iconPosition="start"
-            disabled={!data.revision || !!order} onClick={() => setManager({ key: manager.key + 1, open: true })}><span className="manage-copy">管理分类</span></GlassButton>
+            disabled={!data.revision || !!order} onClick={() => setManager({ key: manager.key + 1, open: true })}><span className="manage-copy">管理分类</span></GlassButton>}
           <GlassButton size="lg" material="tinted" className={primary} icon={<Plus/>} iconPosition="start"
             disabled={!data.revision || !!order} onClick={() => edit()}>添加网站</GlassButton>
         </div>
@@ -159,7 +171,7 @@ function App() {
             className="bg-white/75! dark:bg-[#1e293f]/90! ring-1 ring-inset ring-white/90 dark:ring-white/10 [&_button]:text-slate-600! dark:[&_button]:text-slate-300! [&_button:hover]:text-blue-700! dark:[&_button:hover]:text-blue-200! [&_button[aria-checked=true]]:text-white! dark:[&_button[aria-checked=true]]:text-white!"
             highlightClassName="bg-[#3562e8] dark:bg-[#496afb] shadow-sm" onValueChange={value => setGroup(Number(value))}/>
         </nav>
-        {!order && <GlassButton size="lg" icon={<ArrowUpDown/>} iconPosition="start" tint={0.86} disabled={!sites.length}
+        {isAdmin && !order && <GlassButton size="lg" icon={<ArrowUpDown/>} iconPosition="start" tint={0.86} disabled={!sites.length}
           className="sort-button shrink-0 [--glass-tint:#ffffff] dark:[--glass-tint:#253149]" title="调整排序" aria-label="调整排序"
           onClick={() => setOrder(sites)}><span className="sort-copy">调整排序</span></GlassButton>}
       </div>
@@ -178,7 +190,7 @@ function App() {
         {selected.map(category => {
           const items = (order || sites).filter(site => site.categoryId === category.id)
           function card(site: Site, grip?: ReactNode) {
-            return <WebsiteCard site={site} category={category.name} edit={() => edit(site)} grip={grip}/>
+            return <WebsiteCard site={site} category={category.name} edit={isAdmin ? () => edit(site) : undefined} grip={grip}/>
           }
           return <section key={category.id} aria-label={category.name} className="site-group" data-color={(category.id - 1) % 5}>
             <div className="group-title flex items-center gap-2.5">
@@ -198,10 +210,15 @@ function App() {
           </section>
         })}
       </div>
+      {data.ip && <p className="mt-12 text-center text-xs text-[var(--muted)] break-all">
+        {isAdmin ? '管理员' : '普通成员'} · 当前 IP {data.ip}
+      </p>}
     </main>
     <Editor key={editor.key} open={editor.open} site={editor.site} categories={categories} categoryId={editor.categoryId}
       close={() => setEditor(previous => ({ ...previous, open: false }))} save={save} select={id => { if (active) setGroup(id) }}/>
-    <Categories key={manager.key} data={data} open={manager.open} save={save} close={() => setManager(previous => ({ ...previous, open: false }))}/>
+    {isAdmin && <Administration key={admin.key} data={data} open={admin.open} save={save}
+      close={() => setAdmin(previous => ({ ...previous, open: false }))} restored={() => setGroup(0)}/>}
+    {isAdmin && <Categories key={manager.key} data={data} open={manager.open} save={save} close={() => setManager(previous => ({ ...previous, open: false }))}/>}
     <GlassToaster className="[--glass-tint:#f7f9ff] dark:[--glass-tint:#1e293b]" tint={0.95} side="bottom" align="center" title="通知" labels={{ less: '收起', clear: '清空' }}/>
   </div>
 }

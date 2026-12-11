@@ -9,19 +9,22 @@ export function logo(url: string) {
 }
 
 export function useCatalog(paused: boolean) {
-  const [data, setData] = useState<Catalog>({ revision: 0, categories: [], sites: [] })
-  const revision = useRef(0)
+  const [data, setData] = useState<Catalog>({ revision: 0, categories: [], sites: [], ip: '', isAdmin: false })
+  const current = useRef(data)
   const [offline, setOffline] = useState(false)
   const apply = useCallback((next: Catalog) => {
-    if (next.revision <= revision.current) return
-    revision.current = next.revision
+    if (next.revision < current.current.revision) return
+    current.current = next
     setData(next)
   }, [])
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     if (document.hidden) return
     try {
-      const res = await fetch('/api/catalog?since=' + revision.current, { signal })
+      const { revision, ip, isAdmin } = current.current
+      const res = await fetch('/api/catalog?since=' + revision, {
+        signal, headers: { 'X-NavHub-View': ip + '/' + isAdmin },
+      })
       if (!res.ok) throw new Error()
       if (res.status !== 204) {
         const next = await res.json()
@@ -51,14 +54,17 @@ export function useCatalog(paused: boolean) {
   const save: Save = useCallback(async (path, method, body) => {
     const response = await fetch('/api/' + path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'If-Match': '"' + revision.current + '"' },
+      headers: { 'Content-Type': 'application/json', 'If-Match': '"' + current.current.revision + '"' },
       body: JSON.stringify(body),
     })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.message)
+    if (!response.ok) {
+      if (response.status === 403) await reload()
+      throw new Error(result.message)
+    }
     apply(result)
     return result
-  }, [apply])
+  }, [apply, reload])
   return { data, save, offline, reload }
 }
 

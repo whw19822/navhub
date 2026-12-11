@@ -10,7 +10,13 @@ export const categoryIcons = {
 export type CategoryIcon = keyof typeof categoryIcons
 export type Category = { id: number, name: string, icon: CategoryIcon }
 export type Site = { id: number, name: string, url: string, categoryId: number, tags: string[], icon: string | null }
-export type Catalog = { revision: number, categories: Category[], sites: Site[] }
+export type Directory = { revision: number, categories: Category[], sites: Site[] }
+export type Admin = { ip: string, note: string }
+export type Catalog = Directory & { ip: string, isAdmin: boolean, admins?: Admin[] }
+export type Backup = Omit<Directory, 'revision'> & {
+  format: 'navhub', version: 1, exportedAt: string, admins: Admin[]
+}
+export const backupLimitMB = 64
 export type Save = (path: string, method: 'POST' | 'PUT' | 'DELETE', data?: unknown) => Promise<Catalog>
 
 export const defaults: [string, string, typeof initialCategories[number], string, string[]][] = [

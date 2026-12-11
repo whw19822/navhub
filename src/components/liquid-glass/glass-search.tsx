@@ -51,6 +51,7 @@ export type GlassSearchItem = {
   label: string
   /** A second, quieter line under the label. */
   description?: string
+  detail?: string
   /** Default: its layer's icon. */
   icon?: ReactNode
   /** More words typing matches. */
@@ -89,6 +90,10 @@ export type GlassSearchProps = {
   arrive?: boolean
   /** Shown when nothing matches. */
   empty?: ReactNode
+  /** Optional suggestions shown on focus before typing. */
+  suggestions?: ReactNode
+  clearLabel?: string
+  renderText?: (text: string, query: string) => ReactNode
   /** The most results listed at once. Default 50. */
   limit?: number
   /** Glass look. Default `clear`: frosts and bends what is behind. `tinted` takes the field's own `bg-*` class. */
@@ -244,6 +249,9 @@ export function GlassSearch({
   layersAfter = 2000,
   arrive = false,
   empty = 'No results',
+  suggestions,
+  clearLabel,
+  renderText = text => text,
   limit = 50,
   material = 'clear',
   tint = 0.74,
@@ -262,7 +270,9 @@ export function GlassSearch({
   const [layer, setLayer] = useState<string | null>(defaultLayer)
   const chosen = layers.find((l) => l.value === layer) ?? null
   // Looking: something is typed, or one layer is chosen (it lists what it has).
-  const active = query !== '' || chosen !== null
+  const [focused, setFocused] = useState(false)
+  const suggesting = !!suggestions && focused && !query && !chosen
+  const active = query !== '' || chosen !== null || suggesting
 
   const pick = (next: string | null) => {
     setLayer(next)
@@ -363,7 +373,6 @@ export function GlassSearch({
   }, [])
 
   // The layers bud off once the empty field has been waited on, under focus or the pointer.
-  const [focused, setFocused] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [rested, setRested] = useState(false)
   // As many droplets as leave the field room to type in; fewer than two are none (the chips still name every layer).
@@ -472,7 +481,22 @@ export function GlassSearch({
     return () => ro.disconnect()
   }, [])
 
+  function dismiss() {
+    setFocused(false)
+    if (query) type('')
+    if (chosen) setLayer(null)
+  }
+  useEffect(() => {
+    if (!active) return
+    const outside = (e: globalThis.PointerEvent) => {
+      if (e.target instanceof Node && !host.current?.parentElement?.contains(e.target)) dismiss()
+    }
+    document.addEventListener('pointerdown', outside, true)
+    return () => document.removeEventListener('pointerdown', outside, true)
+  }, [active, query, chosen])
+
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return
     const input = e.currentTarget
     const atEnd = input.selectionStart === query.length && input.selectionEnd === query.length
     if (completion && top && ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'ArrowRight' && atEnd))) {
@@ -481,10 +505,10 @@ export function GlassSearch({
     } else if (e.key === 'Backspace' && !query && chosen) {
       e.preventDefault()
       pick(null)
-    } else if (e.key === 'Escape' && (query || chosen)) {
+    } else if (e.key === 'Escape' && active) {
       e.preventDefault()
-      if (query) type('')
-      else pick(null)
+      dismiss()
+      input.blur()
     }
   }
 
@@ -501,10 +525,10 @@ export function GlassSearch({
         {row.item.icon ?? row.layer.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] leading-5 font-medium">{row.item.label}</span>
-        {row.item.description && <span className="block truncate text-xs leading-4 opacity-60">{row.item.description}</span>}
+        <span className="block truncate text-[15px] leading-5 font-medium">{renderText(row.item.label, query)}</span>
+        {row.item.description && <span className="block truncate text-xs leading-4 text-[var(--muted)]">{renderText(row.item.description, query)}</span>}
       </span>
-      {rootList && <span className="shrink-0 pr-1 text-xs opacity-50">{row.layer.label}</span>}
+      {rootList && <span className="max-w-[30%] truncate pr-1 text-xs text-[var(--muted)]">{renderText(row.item.detail ?? row.layer.label, query)}</span>}
     </>
   )
   const rowClass =
@@ -524,13 +548,13 @@ export function GlassSearch({
         const result = onAction?.(row.item, row.layer)
         // The result is found: the field empties once its action has settled (a failed one keeps the text).
         Promise.resolve(result).then(
-          () => type(''),
+          () => { dismiss(); host.current?.querySelector('input')?.blur() },
           () => {},
         )
         return result
       }}
       onFocus={() => setFocused(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && dismiss()}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       data-glass-arrive={arrive ? '' : undefined}
@@ -581,7 +605,7 @@ export function GlassSearch({
               />
               {/* The placeholder, drawn here: still while it fits, flowing without end (two copies, sliding by one) while it does not. */}
               {placeholder && (
-                <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50" style={flow && !query ? FLOW_MASK : undefined}>
+                <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-[var(--muted)]" style={flow && !query ? FLOW_MASK : undefined}>
                   <span ref={sizer} className="invisible absolute">
                     {placeholder}
                   </span>
@@ -607,7 +631,12 @@ export function GlassSearch({
               )}
             </div>
             {/* The best match's icon, at the field's end once the field has it back. */}
-            {open && top && !melting && (
+            {clearLabel && query ? (
+              <button type="button" aria-label={clearLabel} className="search-clear"
+                onClick={() => { type(''); controller.focus() }}>
+                <svg {...svg} width="18" height="18"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            ) : open && top && !melting && (
               <span key={top.key} aria-hidden className="grid size-6 shrink-0 place-items-center [&_svg]:size-5">
                 {top.item.icon ?? top.layer.icon}
               </span>
@@ -633,6 +662,7 @@ export function GlassSearch({
                 ))}
               </div>
             )}
+            {suggesting && suggestions}
             <CommandList className={`max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
               {open &&
                 rows.map((row) => (
@@ -652,7 +682,7 @@ export function GlassSearch({
               </div>
             )}
             {open && !loading && rows.length === 0 && (
-              <CommandEmpty className="px-4 py-6 text-center text-sm opacity-60">{empty}</CommandEmpty>
+              <CommandEmpty className="px-4 py-6 text-center text-sm">{empty}</CommandEmpty>
             )}
           </div>
         </div>

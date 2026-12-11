@@ -154,7 +154,7 @@ export function Administration({ data, open, save, close, restored }: Props) {
           </>}
       </div>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {confirming ? <form method="dialog" onSubmit={e => { e.preventDefault(); void (pending ? restore() : updateAdmins()) }}>
+      {confirming ? <form onSubmit={e => { e.preventDefault(); void (pending ? restore() : updateAdmins()) }}>
         <GlassDialogFooter>
           <GlassButton size="lg" disabled={busy} onClick={() => { setPending(undefined); setRemove(undefined); setError('') }}>取消</GlassButton>
           <GlassDialogClose type="submit" variant="solid" disabled={busy}>{busy ? '处理中…' : pending ? '确认恢复' : '确认移除'}</GlassDialogClose>

@@ -30,6 +30,7 @@ export type GlassTabsProps<T extends string> = {
   /** Side by side (default) or stacked. */
   orientation?: 'horizontal' | 'vertical'
   /** Submits the selected value under this name with the form around it. */
+  disableLens?: boolean
   name?: string
   size?: 'sm' | 'md' | 'lg'
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
@@ -57,6 +58,7 @@ export function GlassTabs<T extends string>({
   orientation = 'horizontal',
   name,
   size = 'md',
+  disableLens = false,
   highlightClassName = 'bg-white dark:bg-neutral-700',
   className = '',
   ...aria
@@ -75,7 +77,7 @@ export function GlassTabs<T extends string>({
       data-glass-host=""
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.05] p-1 dark:bg-white/[0.08] ${className}`}
     >
-      <GlassLens value={value} orientation={orientation} />
+      <GlassLens disabled={disableLens} value={value} orientation={orientation} />
       {options.map((o) => {
         const selected = o.value === value
         return (

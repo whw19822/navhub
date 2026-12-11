@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Moon, Sun } from 'lucide-react'
 import { GlassButton } from '@/components/liquid-glass'
+import { Moon, Sun } from 'lucide-react'
 
 function apply(dark: boolean) {
   const root = document.documentElement
@@ -32,6 +32,6 @@ export function ThemeButton() {
   }
 
   const label = dark ? '切换到浅色模式' : '切换到深色模式'
-  return <GlassButton className="w-12 !px-0 bg-[#edf2fb] text-slate-700 dark:bg-[#27324a] dark:text-amber-200"
-    material="tinted" size="lg" aria-label={label} title={label} icon={dark ? <Sun/> : <Moon/>} onClick={toggle}/>
+  return <GlassButton size="lg" tint={0.65} blur={5} className="tool icon-tool" aria-label={label} title={label}
+    icon={dark ? <Sun className="text-amber-200"/> : <Moon/>} onClick={toggle}/>
 }

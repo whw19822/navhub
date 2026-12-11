@@ -121,10 +121,10 @@ export function Categories({ data, save, open, close }: { data: Catalog, save: S
             {rename === null ? '添加' : '改名'}
           </GlassButton>
         </form>
-        <p className="text-xs text-[var(--muted)]">点击图标更换，拖动手柄排序。保存后对所有人生效。</p>
+        <p className="text-xs text-[var(--muted)]">点图标更换。拖动或依次点按两个手柄排序，保存后全员可见。</p>
         <div className="dialog-scroll min-h-0 overflow-y-auto">
           <SortList items={rows} change={setRows} className="space-y-1.5">
-            {(row, grip) => <div className="flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-[#263047] p-2">
+            {(row, grip) => <div className="category-row flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-[#263047] p-2">
               {grip}
               <button type="button" className="row-action bg-blue-50 text-blue-700! dark:bg-blue-400/15 dark:text-blue-200!" aria-label={'更换' + row.name + '图标'}
                 title="更换分类图标" onClick={() => setPicking(row.id)}>
@@ -147,7 +147,7 @@ export function Categories({ data, save, open, close }: { data: Catalog, save: S
           </SortList>
         </div>
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-        <form method="dialog" onSubmit={e => { e.preventDefault(); void commit() }}>
+        <form onSubmit={e => { e.preventDefault(); void commit() }}>
         <GlassDialogFooter>
           <GlassDialogClose disabled={busy}>取消</GlassDialogClose>
           <GlassDialogClose type="submit" variant="solid" disabled={busy}>{busy ? '保存中…' : '保存分类'}</GlassDialogClose>

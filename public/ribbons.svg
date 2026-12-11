@@ -1,0 +1,15 @@
+<svg width="1600" height="520" viewBox="0 0 1600 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1=".14" y1=".35" x2=".94" y2=".1">
+      <stop stop-color="#e3efff" stop-opacity="0"/><stop offset=".6" stop-color="#9ccfff" stop-opacity=".55"/><stop offset="1" stop-color="#778afa" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="lilac" x1=".2" y1=".4" x2=".9" y2=".1">
+      <stop stop-color="#f6f7ff" stop-opacity="0"/><stop offset=".57" stop-color="#aaaaff" stop-opacity=".53"/><stop offset="1" stop-color="#70bfff" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="line"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#fff" stop-opacity=".76"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" stroke="url(#line)" d="M260 110C860 415 1030 -16 1660 -42V430C1060 483 614 40 260 110Z"/>
+  <path fill="url(#lilac)" stroke="url(#line)" d="M205 268C824 409 1052 -84 1660 166V-40C1250 -30 1008 346 205 268Z"/>
+  <path fill="url(#sky)" stroke="url(#line)" d="M335 52C1052 95 1013 502 1695 -14V472H320Z"/>
+  <path fill="none" stroke="url(#line)" d="M469 91C902 85 1226 431 1658 45"/>
+</svg>

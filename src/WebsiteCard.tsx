@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
-import { ArrowUpRight, Copy, Ellipsis, Pencil, Star, Trash2 } from 'lucide-react'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
+import { Pencil, Star, Trash2 } from 'lucide-react'
 import { GlassCard } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
 import type { Site } from '../catalog'
 import { SiteIcon } from './SiteIcon'
 
@@ -13,24 +11,6 @@ const cardOptics = {
   borderColor: '#ffffff', borderAlpha: 0.32, outlineColor: '#6684bb', outlineAlpha: 0.1, outlineWidth: 0.8,
   shadow: 0.22, shadowSoftness: 1.35, shadowOffset: 0.8,
   dark: { tint: 0.82, borderColor: '#ccdeff', borderAlpha: 0.12, outlineAlpha: 0.06 },
-}
-
-async function copyLink(url: string) {
-  try {
-    if (navigator.clipboard) await navigator.clipboard.writeText(url)
-    else {
-      // Department servers may use plain HTTP, where Clipboard API is unavailable.
-      const field = document.createElement('textarea')
-      field.value = url
-      field.style.position = 'fixed'
-      document.body.append(field)
-      field.select()
-      try {
-        if (!document.execCommand('copy')) throw new Error()
-      } finally { field.remove() }
-    }
-    toast.success('已复制链接')
-  } catch { window.prompt('请手动复制链接', url) }
 }
 
 type Props = {
@@ -48,10 +28,8 @@ export function WebsiteCard({ site, category, edit, grip, favorite, visit, toggl
         <h3 className="truncate">{site.name}</h3>
         <p className="domain truncate" title={site.url}>{new URL(site.url).host.replace(/^www\./, '')}</p>
       </div>
-      {!grip && <ArrowUpRight size={15} className="visit-icon"/>}
     </div>
     <div className="tags">
-      {favorite && <Star className="favorite-star" size={15} fill="currentColor" aria-label="已收藏"/>}
       {labels.slice(0, 2).map(tag => <span key={tag} className="tag truncate" title={tag}>{tag}</span>)}
       {labels.length > 2 && <span className="tag extra" title={labels.slice(2).join('、')}>+{labels.length - 2}</span>}
     </div>
@@ -62,16 +40,19 @@ export function WebsiteCard({ site, category, edit, grip, favorite, visit, toggl
         className="card-link" onClick={() => visit(site.url)} onAuxClick={e => { if (e.button === 1) visit(site.url) }}>
         {content}
       </a>}
-    <div className="card-action">
-      {grip || <Menu>
-        <MenuTrigger className="row-action" aria-label={site.name + ' 更多操作'} title="更多操作"><Ellipsis size={19}/></MenuTrigger>
-        <MenuContent align="end" sideOffset={4} className="popup-menu">
-          <MenuItem value="favorite" onSelect={() => toggle(site.url)}><Star fill={favorite ? 'currentColor' : 'none'}/>{favorite ? '取消收藏' : '加入收藏'}</MenuItem>
-          <MenuItem value="copy" onSelect={() => { void copyLink(site.url) }}><Copy/>复制链接</MenuItem>
-          {edit && <MenuItem value="edit" onSelect={() => edit(false)}><Pencil/>编辑网站</MenuItem>}
-          {edit && <MenuItem value="remove" destructive onSelect={() => edit(true)}><Trash2/>移除网站</MenuItem>}
-        </MenuContent>
-      </Menu>}
-    </div>
+    {!grip && <button type="button" className="row-action favorite-star" aria-pressed={favorite}
+      aria-label={'收藏 ' + site.name} title={favorite ? '取消收藏' : '加入收藏'} onClick={() => toggle(site.url)}>
+      <Star size={17} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/>
+    </button>}
+    {grip ? <div className="card-action">{grip}</div> : edit && (
+      <div className="card-action site-management">
+        <button type="button" className="row-action" aria-label={'编辑网站 ' + site.name} title="编辑网站" onClick={() => edit(false)}>
+          <Pencil size={16} aria-hidden="true"/>
+        </button>
+        <button type="button" className="row-action remove-site" aria-label={'删除网站 ' + site.name} title="删除网站" onClick={() => edit(true)}>
+          <Trash2 size={16} aria-hidden="true"/>
+        </button>
+      </div>
+    )}
   </GlassCard>
 }

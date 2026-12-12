@@ -5,6 +5,7 @@ import {
   GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, GlassDropdownMenuItem,
 } from '@/components/liquid-glass/glass-dropdown-menu'
 import { GlassButton } from '@/components/liquid-glass'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import type { Site } from '../catalog'
 import { useCatalog } from './data'
@@ -32,15 +33,18 @@ function App() {
   const [manager, setManager] = useState({ open: false, key: 0 })
   const [admin, setAdmin] = useState({ open: false, key: 0 })
   const { data, save, offline, reload } = useCatalog(!!order || editor.open || manager.open || admin.open)
-  const { categories, sites, isAdmin } = data
+  const { categories, sites } = data
+  const [memberView, setMemberView] = useState(false)
+  const isAdmin = data.isAdmin && !memberView
   const personal = usePersonal(sites)
   useEffect(() => {
+    if (!data.isAdmin) setMemberView(false)
     if (isAdmin) return
     setOrder(null)
     setAdmin(prev => prev.open ? { ...prev, open: false } : prev)
     setManager(prev => prev.open ? { ...prev, open: false } : prev)
     setEditor(prev => prev.site && prev.open ? { ...prev, open: false } : prev)
-  }, [isAdmin])
+  }, [data.isAdmin, isAdmin])
   const active = categories.some(c => c.id === group) ? group : 0
   const selected = categories.filter(c => !active || c.id === active)
   const sections = selected.map(category => ({
@@ -73,7 +77,10 @@ function App() {
         <div className="brand flex items-center gap-2.5 whitespace-nowrap">
           <img src="/compass.svg" className="size-9" alt=""/>
           <span className="text-[23px] font-[740] tracking-[-.055em]">NavHub</span>
-          <span className="department">部门导航</span>
+          {data.isAdmin ? <div className="member-view" title={order ? '请先保存或取消排序' : '仅切换界面，添加网站仍会更新共享目录'}>
+            <Switch label="成员视角" size="sm" labelSide="left" color="#315dee"
+              checked={memberView} onChange={setMemberView} disabled={!!order}/>
+          </div> : <span className="department">部门导航</span>}
         </div>
         <Search data={data} recent={personal.recent} clear={personal.clearHistory} visit={personal.visit}
           add={data.revision && !order ? query => edit(undefined, undefined, false, query) : undefined}/>

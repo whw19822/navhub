@@ -7,12 +7,12 @@ import type { Site } from '../catalog'
 import { SiteIcon } from './SiteIcon'
 
 const cardOptics = {
-  bendMode: 'bezel' as const, bendDepth: 0.26, refraction: 1.85, dispersion: 0.24,
-  frostEdge: 0.36, saturation: 1.6, light: 0.48, rimShine: 0.82,
-  inner: 0.44, reflection: 0.52, caustic: 0.32, mirror: 0.55, cursorLight: true,
-  borderColor: '#ffffff', borderAlpha: 0.56, outlineColor: '#6684bb', outlineAlpha: 0.18, outlineWidth: 0.8,
-  shadow: 0.6, shadowSoftness: 1.55, shadowOffset: 1.05,
-  dark: { tint: 0.7, borderColor: '#ccdeff', borderAlpha: 0.2, outlineAlpha: 0.1 },
+  bendMode: 'bezel' as const, bendDepth: 0.16, refraction: 0.85, dispersion: 0.05,
+  frostEdge: 0.8, saturation: 1.2, light: 0.2, rimShine: 0.3,
+  inner: 0.18, reflection: 0.24, caustic: 0.12, mirror: 0.2, cursorLight: false,
+  borderColor: '#ffffff', borderAlpha: 0.32, outlineColor: '#6684bb', outlineAlpha: 0.1, outlineWidth: 0.8,
+  shadow: 0.22, shadowSoftness: 1.35, shadowOffset: 0.8,
+  dark: { tint: 0.82, borderColor: '#ccdeff', borderAlpha: 0.12, outlineAlpha: 0.06 },
 }
 
 async function copyLink(url: string) {
@@ -56,7 +56,7 @@ export function WebsiteCard({ site, category, edit, grip, favorite, visit, toggl
       {labels.length > 2 && <span className="tag extra" title={labels.slice(2).join('、')}>+{labels.length - 2}</span>}
     </div>
   </>
-  return <GlassCard blur={7} tint={0.67} optics={cardOptics} className="site-card relative h-full rounded-[17px] [--glass-tint:#fff] dark:[--glass-tint:#1e273a] [&>span[aria-hidden]]:shadow-none!">
+  return <GlassCard blur={8} tint={0.82} optics={cardOptics} className="site-card relative h-full rounded-[17px] [--glass-tint:#fff] dark:[--glass-tint:#1e273a] [&>span[aria-hidden]]:shadow-none!">
     {grip ? <div className="card-link">{content}</div> :
       <a href={site.url} title={site.name + ' · ' + site.url} target="_blank" rel="noopener noreferrer"
         className="card-link" onClick={() => visit(site.url)} onAuxClick={e => { if (e.button === 1) visit(site.url) }}>

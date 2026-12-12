@@ -303,7 +303,7 @@ main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .sites { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .site-card {
   --inset: 16px;
-  box-shadow: inset 0 1px var(--glint), 0 4px 12px var(--glass-shade);
+  box-shadow: 0 2px 8px #13294e0a;
   transition: translate .18s ease, outline-color .18s ease;
   outline: 1px solid transparent;
 }

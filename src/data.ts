@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Catalog, Save } from '../catalog'
 
 export function useCatalog(paused: boolean) {
-  const [data, setData] = useState<Catalog>({ revision: 0, categories: [], sites: [], ip: '', isAdmin: false })
+  const [data, setData] = useState<Catalog>({ revision: 0, categories: [], sites: [], ip: '', isAdmin: false, ownedSiteIds: [] })
   const current = useRef(data)
   const [offline, setOffline] = useState(false)
   const apply = useCallback((next: Catalog) => {

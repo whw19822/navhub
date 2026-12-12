@@ -62,6 +62,14 @@ export function connect(file: string) {
       PRAGMA user_version = 5;
       COMMIT;`)
   }
+  if (version < 6) {
+    db.exec(`BEGIN IMMEDIATE;
+      ALTER TABLE sites ADD COLUMN creatorIp TEXT;
+      CREATE INDEX sites_creator_ip ON sites(creatorIp);
+      UPDATE catalog_state SET revision = revision + 1;
+      PRAGMA user_version = 6;
+      COMMIT;`)
+  }
   return db
 }
 

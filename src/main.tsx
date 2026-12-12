@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpDown, Check, ChevronDown, Ellipsis, FolderCog, Folders, Link2, Plus, ShieldUser, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, Ellipsis, FolderCog, Folders, Link2, Plus, Settings, Shield, ShieldCheck, X } from 'lucide-react'
 import {
   GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, GlassDropdownMenuItem,
 } from '@/components/liquid-glass/glass-dropdown-menu'
 import { GlassButton } from '@/components/liquid-glass'
-import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import type { Site } from '../catalog'
 import { useCatalog } from './data'
@@ -24,6 +23,7 @@ import '@fontsource-variable/inter/index.css'
 import './index.css'
 
 const primary = 'bg-[#315dee] dark:bg-[#405ee0] text-white'
+const adminViewKey = 'navhub-admin-view'
 
 function App() {
   const [group, setGroup] = useState(0)
@@ -34,17 +34,28 @@ function App() {
   const [admin, setAdmin] = useState({ open: false, key: 0 })
   const { data, save, offline, reload } = useCatalog(!!order || editor.open || manager.open || admin.open)
   const { categories, sites } = data
-  const [memberView, setMemberView] = useState(false)
-  const isAdmin = data.isAdmin && !memberView
+  const [adminView, setAdminView] = useState(() => {
+    try { return localStorage.getItem(adminViewKey) === 'true' }
+    catch { return false }
+  })
+  const isAdmin = data.isAdmin && adminView
+  const ownedSiteIds = new Set(data.ownedSiteIds)
+  function toggleAdminView() {
+    const next = !adminView
+    setAdminView(next)
+    toast(next ? '进入管理员模式' : '退出管理员模式')
+    try { localStorage.setItem(adminViewKey, String(next)) }
+    catch { /* Storage unavailable: keep the setting for this page. */ }
+  }
   const personal = usePersonal(sites)
   useEffect(() => {
-    if (!data.isAdmin) setMemberView(false)
     if (isAdmin) return
     setOrder(null)
     setAdmin(prev => prev.open ? { ...prev, open: false } : prev)
     setManager(prev => prev.open ? { ...prev, open: false } : prev)
-    setEditor(prev => prev.site && prev.open ? { ...prev, open: false } : prev)
-  }, [data.isAdmin, isAdmin])
+    setEditor(prev => prev.site && prev.open && (prev.removing || !data.ownedSiteIds?.includes(prev.site.id))
+      ? { ...prev, open: false } : prev)
+  }, [isAdmin, data.ownedSiteIds])
   const active = categories.some(c => c.id === group) ? group : 0
   const selected = categories.filter(c => !active || c.id === active)
   const sections = selected.map(category => ({
@@ -77,19 +88,14 @@ function App() {
         <div className="brand flex items-center gap-2.5 whitespace-nowrap">
           <img src="/compass.svg" className="size-9" alt=""/>
           <span className="text-[23px] font-[740] tracking-[-.055em]">NavHub</span>
-          {data.isAdmin ? <div className="member-view" title={order ? '请先保存或取消排序' : '仅切换界面，添加网站仍会更新共享目录'}>
-            <Switch label="成员视角" size="sm" labelSide="left" color="#315dee"
-              checked={memberView} onChange={setMemberView} disabled={!!order}/>
-          </div> : <span className="department">部门导航</span>}
+          <span className="department">部门导航</span>
         </div>
         <Search data={data} recent={personal.recent} clear={personal.clearHistory} visit={personal.visit}
           add={data.revision && !order ? query => edit(undefined, undefined, false, query) : undefined}/>
         <div className="actions">
-          <ThemeButton/>
           {isAdmin && <>
             <GlassButton size="lg" tint={0.65} blur={5} className="tool icon-tool desktop-only" aria-label="管理员与备份"
-              title="管理员与备份" disabled={!!order} onClick={settings} icon={<ShieldUser/>}/>
-            <span aria-hidden className="action-divider desktop-only"/>
+              title="管理员与备份" disabled={!!order} onClick={settings} icon={<Settings/>}/>
             <GlassButton size="lg" material="tinted" className="tool manage-button desktop-only" disabled={!!order}
               onClick={manage} icon={<FolderCog/>} iconPosition="start">管理分类</GlassButton>
             <GlassDropdownMenu tempo="quick">
@@ -97,10 +103,17 @@ function App() {
               <GlassDropdownMenuContent align="end" className="admin-menu">
                 <GlassDropdownMenuItem value="categories" onSelect={manage}><FolderCog/>管理分类</GlassDropdownMenuItem>
                 <GlassDropdownMenuItem value="sort" disabled={!sort} onSelect={sort}><ArrowUpDown/>调整排序</GlassDropdownMenuItem>
-                <GlassDropdownMenuItem value="admins" onSelect={settings}><ShieldUser/>管理员与备份</GlassDropdownMenuItem>
+                <GlassDropdownMenuItem value="admins" onSelect={settings}><Settings/>管理员与备份</GlassDropdownMenuItem>
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
+            <span aria-hidden className="action-divider desktop-only"/>
           </>}
+          <ThemeButton/>
+          {data.isAdmin && <GlassButton size="lg" tint={isAdmin ? 0.9 : 0.65} blur={5}
+            className="tool icon-tool admin-toggle" aria-label="管理员视角" aria-pressed={isAdmin}
+            title={order ? '请先保存或取消排序' : isAdmin ? '退出管理员视角' : '进入管理员视角'}
+            icon={isAdmin ? <ShieldCheck/> : <Shield/>} disabled={!!order}
+            onClick={toggleAdminView}/>}
           <GlassButton size="lg" material="tinted" className={primary + ' add-site'} icon={<Plus/>} iconPosition="start"
             aria-label="添加网站" disabled={!data.revision || !!order} onClick={() => edit()}><span>添加网站</span></GlassButton>
         </div>
@@ -137,7 +150,8 @@ function App() {
           const collapsed = !active && !order && personal.collapsed.includes(sectionId)
           function card(site: Site, grip?: ReactNode) {
             return <WebsiteCard site={site} category={id ? category.name : categories.find(c => c.id === site.categoryId)?.name || ''}
-              edit={isAdmin ? removing => edit(site, undefined, removing) : undefined} grip={grip}
+              edit={isAdmin || ownedSiteIds.has(site.id) ? () => edit(site) : undefined}
+              remove={isAdmin ? () => edit(site, undefined, true) : undefined} grip={grip}
               favorite={personal.isFavorite(site.url)} toggle={personal.toggleFavorite} visit={personal.visit}/>
           }
           return <section key={category.id} aria-label={category.name} className="site-group" data-color={(category.id - 1) % 5}>
@@ -154,7 +168,6 @@ function App() {
                   <span className="count">{items.length}</span>
                 </span>}
               </h2>
-              {!order && id !== 0 && <button aria-label={'添加网站到' + category.name} title={'添加网站到' + category.name} className="add-to-group" onClick={() => edit(undefined, id)}><Plus size={15}/>添加</button>}
               {id === 0 && <span className="personal-note">仅此浏览器</span>}
             </div>
             {collapsed ? null : !items.length ? <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 p-6 text-center text-sm text-[var(--muted)]">

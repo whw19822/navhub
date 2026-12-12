@@ -16,10 +16,10 @@ const cardOptics = {
 type Props = {
   site: Site, category: string, grip?: ReactNode, favorite: boolean,
   visit: (url: string) => void, toggle: (url: string) => void,
-  edit?: (remove: boolean) => void,
+  edit?: () => void, remove?: () => void,
 }
 
-export function WebsiteCard({ site, category, edit, grip, favorite, visit, toggle }: Props) {
+export function WebsiteCard({ site, category, edit, remove, grip, favorite, visit, toggle }: Props) {
   const labels = site.tags.length ? site.tags : [category]
   const content = <>
     <div className="site-identity">
@@ -46,12 +46,12 @@ export function WebsiteCard({ site, category, edit, grip, favorite, visit, toggl
     </button>}
     {grip ? <div className="card-action">{grip}</div> : edit && (
       <div className="card-action site-management">
-        <button type="button" className="row-action" aria-label={'编辑网站 ' + site.name} title="编辑网站" onClick={() => edit(false)}>
+        <button type="button" className="row-action" aria-label={'编辑网站 ' + site.name} title="编辑网站" onClick={edit}>
           <Pencil size={16} aria-hidden="true"/>
         </button>
-        <button type="button" className="row-action remove-site" aria-label={'删除网站 ' + site.name} title="删除网站" onClick={() => edit(true)}>
+        {remove && <button type="button" className="row-action remove-site" aria-label={'删除网站 ' + site.name} title="删除网站" onClick={remove}>
           <Trash2 size={16} aria-hidden="true"/>
-        </button>
+        </button>}
       </div>
     )}
   </GlassCard>

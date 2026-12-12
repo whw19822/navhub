@@ -12,8 +12,9 @@ export type Category = { id: number, name: string, icon: CategoryIcon }
 export type Site = { id: number, name: string, url: string, categoryId: number, tags: string[], icon: string | null }
 export type Directory = { revision: number, categories: Category[], sites: Site[] }
 export type Admin = { ip: string, note: string }
-export type Catalog = Directory & { ip: string, isAdmin: boolean, admins?: Admin[] }
-export type Backup = Omit<Directory, 'revision'> & {
+export type Catalog = Directory & { ip: string, isAdmin: boolean, ownedSiteIds: number[], admins?: Admin[] }
+export type Backup = Pick<Directory, 'categories'> & {
+  sites: (Site & { creatorIp?: string })[]
   format: 'navhub', version: 1, exportedAt: string, admins: Admin[]
 }
 export const backupLimitMB = 64

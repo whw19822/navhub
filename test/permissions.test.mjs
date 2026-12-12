@@ -36,7 +36,7 @@ async function setup(t, options = {}) {
   return { request, file, dir }
 }
 
-test('production ignores untrusted headers, members can only add sites', async t => {
+test('production ignores untrusted headers and restricts shared management', async t => {
   const { request } = await setup(t)
   const catalog = await request()
   assert.equal(catalog.ip, local)
@@ -51,6 +51,29 @@ test('production ignores untrusted headers, members can only add sites', async t
     await request(path, method, undefined, 403, adminIP, next.revision)
   }
   assert.deepEqual(await request(), next)
+})
+
+test('members edit only sites added from their IP, including after backup restore', async t => {
+  const { request } = await setup(t, { trustedProxy: local })
+  const initial = await request()
+  const other = '192.0.2.11'
+  const input = { name: 'Team', url: 'https://example.org/', categoryId: initial.categories[0].id, creatorIp: other }
+  const created = await request('sites', 'POST', input, 200, memberIP, initial.revision)
+  const site = created.sites.find(entry => entry.url === input.url)
+  assert.deepEqual(created.ownedSiteIds, [site.id])
+  assert.ok(!('creatorIp' in site))
+  const path = 'sites/' + site.id
+  await request(path, 'PUT', input, 403, other, created.revision)
+  await request(path, 'DELETE', undefined, 403, memberIP, created.revision)
+  await request('sites/order', 'PUT', {}, 403, memberIP, created.revision)
+  const edited = await request(path, 'PUT', { ...input, name: 'Updated' }, 200, memberIP, created.revision)
+  assert.equal(edited.sites.find(entry => entry.id === site.id).name, 'Updated')
+  const changed = await request(path, 'PUT', input, 200, adminIP, edited.revision)
+  assert.deepEqual(changed.ownedSiteIds, [])
+  const backup = await request('backup')
+  const restored = await request('restore', 'POST', { backup }, 200, adminIP, changed.revision)
+  await request(path, 'PUT', input, 403, other, restored.revision)
+  await request(path, 'PUT', input, 200, memberIP, restored.revision)
 })
 
 test('development permits localhost, admin list changes persist across connections', async t => {

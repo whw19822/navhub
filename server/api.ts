@@ -9,6 +9,9 @@ export function createApi(file: string, options: { development?: boolean, truste
   if (options.trustedProxy && !proxy) throw new Error('TRUSTED_PROXY_IP 必须是单个 IP 地址')
   const db = connect(file)
   const api = express.Router()
+  // The admin undo action re-posts a deleted site. Preserve its original owner
+  // without exposing creator IPs to the browser or accepting them in a form.
+  const removed = new Map<number, { url: string, creatorIp: string | null }>()
 
   function access(req: Request) {
     const peer = normalizeIP(req.socket.remoteAddress)
@@ -20,7 +23,8 @@ export function createApi(file: string, options: { development?: boolean, truste
   }
   function view(req: Request, catalog: Directory): Catalog {
     const { ip, isAdmin } = access(req)
-    return { ...catalog, ip, isAdmin, admins: isAdmin ? readAdmins(db) : undefined }
+    const ownedSiteIds = ip ? db.prepare('SELECT id FROM sites WHERE creatorIp=?').all(ip).map(row => Number(row.id)) : []
+    return { ...catalog, ip, isAdmin, ownedSiteIds, admins: isAdmin ? readAdmins(db) : undefined }
   }
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -40,14 +44,19 @@ export function createApi(file: string, options: { development?: boolean, truste
   const forbidden = { message: '只有管理员可以执行此操作' }
   type Change = (req: Request, current: Directory) => void
   // Order, category transfers and the revision counter must commit together.
-  function write(change: Change, adminOnly = true): express.RequestHandler {
+  function write(change: Change, permission: 'admin' | 'add' | 'edit' = 'admin'): express.RequestHandler {
     return (req, res) => {
       db.exec('BEGIN IMMEDIATE')
       try {
         // Permissions may have changed while a request body was uploading.
-        if (adminOnly && !access(req).isAdmin) {
-          db.exec('ROLLBACK')
-          return res.status(403).json(forbidden)
+        const { ip, isAdmin } = access(req)
+        if (!isAdmin && permission !== 'add') {
+          const ownsSite = permission === 'edit' && ip &&
+            db.prepare('SELECT 1 FROM sites WHERE id=? AND creatorIp=?').get(Number(req.params.id), ip)
+          if (!ownsSite) {
+            db.exec('ROLLBACK')
+            return res.status(403).json(permission === 'edit' ? { message: '只能编辑当前 IP 添加的网站' } : forbidden)
+          }
         }
         const current = readCatalog(db)
         if (req.get('If-Match') !== '"' + current.revision + '"') {
@@ -73,8 +82,12 @@ export function createApi(file: string, options: { development?: boolean, truste
     if (sites.some(s => s.url === url && s.id !== id)) throw new Invalid('这个网址已添加')
     const first = Number(db.prepare('SELECT COALESCE(MIN(position),0) AS pos FROM sites WHERE categoryId=?').get(categoryId)?.pos) - 1
     if (req.method === 'POST') {
-      db.prepare('INSERT INTO sites (name,url,categoryId,tags,icon,position) VALUES (?,?,?,?,?,?)')
-        .run(name, url, categoryId, labels, icon, first)
+      const { ip, isAdmin } = access(req)
+      const previous = isAdmin ? removed.get(req.body.id) : undefined
+      const creatorIp = previous?.url === url ? previous.creatorIp : ip || null
+      db.prepare('INSERT INTO sites (name,url,categoryId,tags,icon,position,creatorIp) VALUES (?,?,?,?,?,?,?)')
+        .run(name, url, categoryId, labels, icon, first, creatorIp)
+      if (previous) removed.delete(req.body.id)
     } else {
       const old = sites.find(s => s.id === id)
       if (!old) throw new Invalid('网站已被移除')
@@ -82,7 +95,23 @@ export function createApi(file: string, options: { development?: boolean, truste
         .run(name, url, categoryId, labels, icon, old.categoryId !== categoryId ? first : null, id)
     }
   }
-  api.post('/sites', json, write(saveSite, false))
+  api.post('/sites', json, write(saveSite, 'add'))
+  api.put('/sites/order', json, write(({ body }, { categories, sites }) => {
+    const order: number[] = body?.order
+    if (!Array.isArray(order) || order.length !== sites.length || new Set(order).size !== sites.length) {
+      throw new Invalid('网站列表已变化，请刷新后重试')
+    }
+    const positions = new Map(order.map((id, index) => [id, index]))
+    const update = db.prepare('UPDATE sites SET position=? WHERE id=?')
+    for (const { id } of categories) {
+      const group = sites.filter(site => site.categoryId === id)
+      if (group.some(site => !positions.has(site.id))) throw new Invalid('无效的网站顺序')
+      group.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!)
+        .forEach((site, index) => update.run(index, site.id))
+    }
+  }))
+
+  api.put('/sites/:id', json, write(saveSite, 'edit'))
 
   // All remaining routes are administrator-only, including downloads.
   api.use((req, res, next) => {
@@ -96,6 +125,7 @@ export function createApi(file: string, options: { development?: boolean, truste
   api.post('/restore', express.json({ limit: (backupLimitMB + 1) + 'mb' }), write((req, current) => {
     const { ip, local } = access(req)
     restore(db, file, current, req.body?.backup, req.body?.includeAdmins === true, ip, local)
+    removed.clear()
   }))
   api.use(json)
   api.put('/admins', write(req => {
@@ -135,24 +165,13 @@ export function createApi(file: string, options: { development?: boolean, truste
     }
   }))
 
-  api.put('/sites/order', write(({ body }, { categories, sites }) => {
-    const order: number[] = body?.order
-    if (!Array.isArray(order) || order.length !== sites.length || new Set(order).size !== sites.length) {
-      throw new Invalid('网站列表已变化，请刷新后重试')
-    }
-    const positions = new Map(order.map((id, index) => [id, index]))
-    const update = db.prepare('UPDATE sites SET position=? WHERE id=?')
-    for (const { id } of categories) {
-      const group = sites.filter(site => site.categoryId === id)
-      if (group.some(site => !positions.has(site.id))) throw new Invalid('无效的网站顺序')
-      group.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!)
-        .forEach((site, index) => update.run(index, site.id))
-    }
-  }))
-
-  api.put('/sites/:id', write(saveSite))
   api.delete('/sites/:id', write(req => {
-    if (!db.prepare('DELETE FROM sites WHERE id=?').run(Number(req.params.id)).changes) throw new Invalid('网站已被移除')
+    const id = Number(req.params.id)
+    const row = db.prepare('DELETE FROM sites WHERE id=? RETURNING url,creatorIp').get(id)
+    if (!row) throw new Invalid('网站已被移除')
+    const entry = { url: String(row.url), creatorIp: row.creatorIp == null ? null : String(row.creatorIp) }
+    removed.set(id, entry)
+    setTimeout(() => { if (removed.get(id) === entry) removed.delete(id) }, 60_000).unref()
   }))
   api.use((_req, res) => { res.status(404).json({ message: '接口不存在' }) })
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {

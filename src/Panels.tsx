@@ -10,7 +10,8 @@ import { GlassButton } from '@/components/liquid-glass'
 import { CategorySelect } from './CategorySelect'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { normalizeUrl, type Category, type Save, type Site } from '../catalog'
-import { discoverIcon, logo, readIcon } from './data'
+import { readIcon } from './data'
+import { SiteIcon } from './SiteIcon'
 
 type EditorProps = {
   site?: Site
@@ -29,36 +30,18 @@ export function Editor({ site, categories, categoryId, open, close, save, select
   const [icon, setIcon] = useState(site?.icon ?? null)
   const initialUrl = normalizeUrl(seed)
   const [address, setAddress] = useState(site?.url ?? initialUrl ?? '')
-  const lookup = useRef<{ origin: string, controller: AbortController, result: Promise<string | null> } | null>(null)
-  const [detected, setDetected] = useState<{origin: string, icon: string} | null>(null)
-  const href = normalizeUrl(address)
-  const origin = href ? new URL(href).origin : ''
-  const preset = logo(href || '')
-  const automatic = detected?.origin === origin ? detected.icon : null
+  const [siteName, setSiteName] = useState(site?.name ?? (initialUrl ? '' : seed.slice(0, 50)))
+  const [previewUrl, setPreviewUrl] = useState(site?.url ?? initialUrl ?? '')
+  const href = normalizeUrl(address) || ''
   useEffect(() => {
-    if (!open || icon || !origin || preset) return
-    return () => {
-      lookup.current?.controller.abort()
-      lookup.current = null
-    }
-  }, [open, origin, icon, preset])
+    if (!open || icon || !href || href === previewUrl) return
+    const timer = setTimeout(() => setPreviewUrl(href), 500)
+    return () => clearTimeout(timer)
+  }, [open, icon, href, previewUrl])
 
-  function detect() {
-    if (!origin || icon || preset || automatic) return Promise.resolve(automatic)
-    if (lookup.current?.origin === origin) return lookup.current.result
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 2200)
-    const result = discoverIcon(origin, controller.signal).then(value => {
-      if (!value || controller.signal.aborted) return null
-      setDetected({ origin, icon: value })
-      return value
-    }).catch(() => null).finally(() => clearTimeout(timeout))
-    lookup.current = { origin, controller, result }
-    return result
-  }
   const [uploading, setUploading] = useState(false)
   const file = useRef<HTMLInputElement>(null)
-  const preview = icon || preset || automatic
+  const preview = { name: siteName, url: href === previewUrl ? href : '', icon }
   async function upload(image: File) {
     setUploading(true)
     setError('')
@@ -100,7 +83,7 @@ export function Editor({ site, categories, categoryId, open, close, save, select
     if (tags.length > 6 || tags.some(tag => tag.length > 24)) return fail('tags', '最多 6 个标签，每个不超过 24 个字符')
     setBusy(true)
     try {
-      await save(site ? 'sites/' + site.id : 'sites', site ? 'PUT' : 'POST', { name, url, categoryId: group, tags, icon: icon || await detect() })
+      await save(site ? 'sites/' + site.id : 'sites', site ? 'PUT' : 'POST', { name, url, categoryId: group, tags, icon })
       select(group, url)
       close()
       toast.success(site ? '已保存修改' : '已添加「' + name + '」')
@@ -146,7 +129,7 @@ export function Editor({ site, categories, categoryId, open, close, save, select
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
         <div className="dialog-scroll min-h-0 space-y-4 overflow-y-auto px-1 pt-1 pb-4">
           <div className="flex items-center gap-3">
-            <span className="brand-icon">{preview ? <img className="size-full object-contain" src={preview} alt="图标预览"/> : <ImagePlus className="text-slate-400"/>}</span>
+            <span className="brand-icon">{icon || preview.url || siteName.trim() ? <SiteIcon site={preview}/> : <ImagePlus className="text-slate-400"/>}</span>
             <input hidden ref={file} type="file" aria-label="选择网站图标" accept=".png,.jpg,.jpeg,.webp,.ico,.svg,.gif"
               onChange={event => {
                 const image = event.currentTarget.files?.[0]
@@ -158,19 +141,19 @@ export function Editor({ site, categories, categoryId, open, close, save, select
                 <GlassButton type="button" size="sm" icon={<Upload/>} iconPosition="start" disabled={uploading || busy} onClick={() => file.current?.click()}>
                   {uploading ? '处理中…' : icon ? '更换图标' : '上传图标'}
                 </GlassButton>
-                {icon && <button type="button" className="text-xs text-blue-700 dark:text-blue-300" onClick={() => setIcon(null)}>恢复默认</button>}
+                {icon && <button type="button" className="text-xs text-blue-700 dark:text-blue-300" onClick={() => setIcon(null)}>移除上传图标</button>}
               </div>
-              <p className="mt-1.5 text-xs text-[var(--muted)]">{automatic && !icon ? '已识别网站图标' : '自动识别，也可上传图片（最大 2 MB）'}</p>
+              <p className="mt-1.5 text-xs text-[var(--muted)]">上传图片优先（最大 2 MB），未上传时使用网站图标或名称首字。</p>
             </div>
           </div>
           <Field name="name" className="grid gap-1.5">
             <FieldLabel className="field-label">网站名称</FieldLabel>
-            <GlassInput {...formField} name="name" {...feedback('name')} required maxLength={50} autoComplete="off" defaultValue={site?.name ?? (initialUrl ? '' : seed.slice(0, 50))} start={<Type />} clearLabel="清空名称" placeholder="例如 GitHub"/>
+            <GlassInput {...formField} name="name" {...feedback('name')} required maxLength={50} autoComplete="off" value={siteName} onValueChange={setSiteName} start={<Type />} clearLabel="清空名称" placeholder="例如 GitHub"/>
             {message('name')}
           </Field>
           <Field name="url" className="grid gap-1.5">
             <FieldLabel className="field-label">网址</FieldLabel>
-            <GlassInput {...formField} name="url" {...feedback('url')} onBlur={() => { void detect() }} inputMode="url" required maxLength={2048} autoComplete="off" value={address} onValueChange={setAddress} start={<Link2 />} clearLabel="清空网址" placeholder="https://example.com"/>
+            <GlassInput {...formField} name="url" {...feedback('url')} onBlur={() => setPreviewUrl(href)} inputMode="url" required maxLength={2048} autoComplete="off" value={address} onValueChange={setAddress} start={<Link2 />} clearLabel="清空网址" placeholder="https://example.com"/>
             {message('url')}
           </Field>
           <Field name="tags" className="grid gap-1.5">

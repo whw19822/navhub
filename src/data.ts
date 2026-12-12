@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { defaults, type Catalog, type Save } from '../catalog'
-
-const icons = new Map(defaults.map(([, domain, , image]) => [domain.replace(/^www\./, ''), image]))
-export function logo(url: string) {
-  if (!url) return
-  const icon = icons.get(new URL(url).hostname.replace(/^www\./, ''))
-  return icon && '/icons/' + icon + '.svg'
-}
+import type { Catalog, Save } from '../catalog'
 
 export function useCatalog(paused: boolean) {
   const [data, setData] = useState<Catalog>({ revision: 0, categories: [], sites: [], ip: '', isAdmin: false })
@@ -92,27 +85,4 @@ export async function readIcon(file: File) {
   } finally {
     URL.revokeObjectURL(source)
   }
-}
-
-// Only the person editing a URL contacts its origin. Never send the path,
-// credentials or the list of internal hosts to a third-party icon service.
-export async function discoverIcon(origin: string, signal: AbortSignal) {
-  const response = await fetch(new URL('/favicon.ico', origin), {
-    credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal,
-  })
-  if (!response.ok || !response.body || !response.headers.get('content-type')?.startsWith('image/')) return null
-  const reader = response.body.getReader()
-  const chunks: Uint8Array<ArrayBuffer>[] = []
-  let size = 0
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.length
-    if (size > 2 * 1024 * 1024) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
-  return readIcon(new File(chunks, 'favicon.ico', { type: response.headers.get('content-type')! }))
 }

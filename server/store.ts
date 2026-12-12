@@ -21,14 +21,14 @@ export function connect(file: string) {
       initialCategories.forEach((name, i) => add.run(name, i))
       if (!version) {
         const insert = db.prepare('INSERT INTO links (name,url,categoryId,position,tags) VALUES (?,?,?,?,?)')
-        defaults.forEach(([name, host, category, , tags], i) =>
+        defaults.forEach(([name, host, category, tags], i) =>
           insert.run(name, 'https://' + host + '/', initialCategories.indexOf(category) + 1, i, JSON.stringify(tags)))
       } else {
         // Keep existing IDs and order when moving from text labels to category IDs.
         if (version === 1) {
           db.exec("ALTER TABLE sites ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
           const tag = db.prepare('UPDATE sites SET tags=? WHERE url=?')
-          for (const [, host, , , tags] of defaults) tag.run(JSON.stringify(tags), 'https://' + host + '/')
+          for (const [, host, , tags] of defaults) tag.run(JSON.stringify(tags), 'https://' + host + '/')
         }
         db.exec(`
           INSERT INTO categories(name,position)

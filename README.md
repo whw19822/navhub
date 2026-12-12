@@ -62,10 +62,10 @@ location / {
 - 新建分类时点击名称输入框左侧的图标，或直接点击现有分类行的图标，即可从 36 个 Lucide 图标中选择。图标随分类保存，在分类栏、分组标题和下拉菜单中同步显示。
 - 「调整排序」通过卡片右下角的手柄拖动，也可依次点击同一分类的两个手柄移动网站，支持触控或用空格键和方向键调整。点击「保存排序」提交，取消则保留原有顺序。
 - 点击卡片在新标签页打开网站，管理员可通过卡片的「更多操作」编辑或移除网站。跨分类移动可修改网站的分类。内网短主机名请填写完整地址，例如 `http://intranet/`。
-- 添加或编辑网站优先匹配内置图标。没有匹配时，编辑者的浏览器会尝试从网站根目录匿名读取 favicon.ico，跨域受限或读取失败时使用名称首字。也可上传不超过 2 MB 的 PNG、JPG、WebP、SVG、ICO 或 GIF 图标，客户端处理为 128 × 128 静态 PNG 后随网站保存。支持更换图标和恢复默认。
+- 网站卡片、搜索结果和编辑预览优先显示上传的图片。没有上传图片或图片加载失败时，浏览器直接从目标网站根目录依次尝试 favicon.ico、favicon.svg、favicon.png 和 apple-touch-icon.png，均不可用时显示网站名称首字。可上传不超过 2 MB 的 PNG、JPG、WebP、SVG、ICO 或 GIF 图标，客户端处理为 128 × 128 静态 PNG 后随网站保存。移除上传图标后会重新使用网站图标。
 - ⌘ K 或 Ctrl K 聚焦目录搜索。支持按名称、域名、网址、分类或标签搜索。每个网站最多 6 个标签，用逗号分隔。
 - 正常浏览时，重新聚焦窗口或每 30 秒获取目录更新。编辑期间暂停同步。若提交时目录版本已变化，关闭编辑并重新载入后再操作。
 
 ## 组件与素材
 
-[Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) 的组件位于 `src/components/liquid-glass`，许可证见 [LICENSE-liquid-glass](LICENSE-liquid-glass)。排序采用 dnd-kit。预置图标来自 Iconify 的 Logos 与 Simple Icons 图标集，品牌标识归各自所有者所有。
+[Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) 的组件位于 `src/components/liquid-glass`，许可证见 [LICENSE-liquid-glass](LICENSE-liquid-glass)。排序采用 dnd-kit。网站图标归各自所有者所有。

@@ -7,11 +7,10 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogFooter, G
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { backupLimitMB, type Admin, type Backup, type Catalog, type Save } from '../catalog'
-import { formField } from './fieldStyles'
+import { confirmButton, dialogSurface, formField, secondaryButton } from './fieldStyles'
 
 type Props = { data: Catalog, open: boolean, save: Save, close: () => void, restored: () => void }
-const primary = 'bg-[#315dee] dark:bg-[#496afb] text-white'
-const panel = 'rounded-2xl border border-[var(--line)] bg-white/80 dark:bg-[#263047] p-4'
+const panel = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4'
 const tabs = [
   { value: 'admins', label: '管理员', icon: <ShieldCheck/> },
   { value: 'backup', label: '备份与恢复', icon: <Archive/> },
@@ -82,12 +81,11 @@ export function Administration({ data, open, save, close, restored }: Props) {
 
   const confirming = !!pending || !!remove
   return <GlassDialog open={open} onOpenChange={next => { if (!next && !busy) close() }}>
-    <GlassDialogContent initialFocus="content" tint={0.99} blur={18} dim={0.38}
-      className="[--glass-tint:#f6f8fc] dark:[--glass-tint:#1b2335] text-slate-900 dark:text-slate-100">
+    <GlassDialogContent initialFocus="content" {...dialogSurface}>
       <GlassDialogTitle>{pending ? '确认恢复目录？' : remove ? '移除管理员？' : '管理员与备份'}</GlassDialogTitle>
       {!confirming && <GlassTabs aria-label="管理选项" options={tabs} value={tab}
-        className="shrink-0 [&_button]:flex-1 [&_button]:px-2! [&_button[aria-checked=true]]:text-white!"
-        highlightClassName="bg-[#3562e8] dark:bg-[#496afb]"
+        className="shrink-0 [&_button]:flex-1 [&_button]:px-2! [&_button[aria-checked=false]]:text-[var(--secondary)] [&_button[aria-checked=true]]:text-[var(--on-primary)]!"
+        highlightClassName="bg-[var(--primary)]"
         onValueChange={next => { if (!busy) { setError(''); setTab(next) } }}/>}
       <div className="dialog-scroll min-h-0 space-y-4 overflow-y-auto px-0.5 py-1 text-sm">
         {pending ? <>
@@ -97,7 +95,7 @@ export function Administration({ data, open, save, close, restored }: Props) {
           </div>
           <p className="leading-6">将覆盖当前的 {data.categories.length} 个分类和 {data.sites.length} 个网站，对整个部门生效。恢复前会在服务器上自动备份当前数据。</p>
           <Checkbox label={'同时替换管理员名单（' + pending.backup.admins.length + ' 人）'}
-            checked={includeAdmins} onChange={setIncludeAdmins} disabled={busy}/>
+            color="#0e705f" checked={includeAdmins} onChange={setIncludeAdmins} disabled={busy}/>
         </> : remove ? <p className="break-all leading-6">{remove.note && remove.note + ' · '}{remove.ip} 将失去管理权限，仍可浏览目录和添加网站。</p>
           : tab === 'admins' ? <>
             <p className="break-all text-[var(--secondary)]">当前访问 IP <strong className="font-semibold text-[var(--ink)]">{data.ip}</strong>
@@ -114,8 +112,8 @@ export function Administration({ data, open, save, close, restored }: Props) {
                   <GlassInput {...formField} name="note" maxLength={32} value={note} onValueChange={setNote}
                     disabled={busy} clearLabel="清空备注" placeholder="备注（选填）"/>
                 </Field>
-                {editing && <GlassButton icon={<X/>} className="w-10 !px-0" disabled={busy} aria-label="取消编辑" onClick={() => edit()}/>}
-                <GlassButton type="submit" material="tinted" className={primary} icon={editing ? <Check/> : <Plus/>}
+                {editing && <GlassButton icon={<X/>} material="tinted" className={secondaryButton + ' w-10 !px-0'} disabled={busy} aria-label="取消编辑" onClick={() => edit()}/>}
+                <GlassButton type="submit" material="tinted" className="primary-action" icon={editing ? <Check/> : <Plus/>}
                   iconPosition="start" disabled={!ip.trim() || busy}>{editing ? '保存' : '添加'}</GlassButton>
               </div>
             </form>
@@ -137,7 +135,7 @@ export function Administration({ data, open, save, close, restored }: Props) {
             <div className={panel}>
               <h3 className="font-semibold">导出数据</h3>
               <p className="my-3 leading-6 text-[var(--secondary)]">备份包含网站、分类、标签、图标、排序和管理员名单，请妥善保管。</p>
-              <GlassButton asChild material="tinted" className={primary} icon={<Download/>} iconPosition="start">
+              <GlassButton asChild material="tinted" className="primary-action" icon={<Download/>} iconPosition="start">
                 <a download href="/api/backup">导出 JSON 备份</a>
               </GlassButton>
             </div>
@@ -149,15 +147,15 @@ export function Administration({ data, open, save, close, restored }: Props) {
                 e.currentTarget.value = ''
                 if (input) void preview(input)
               }}/>
-              <GlassButton icon={<Upload/>} iconPosition="start" disabled={busy} onClick={() => file.current?.click()}>选择备份文件</GlassButton>
+              <GlassButton material="tinted" className={secondaryButton} icon={<Upload/>} iconPosition="start" disabled={busy} onClick={() => file.current?.click()}>选择备份文件</GlassButton>
             </div>
           </>}
       </div>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
       {confirming ? <form onSubmit={e => { e.preventDefault(); void (pending ? restore() : updateAdmins()) }}>
         <GlassDialogFooter>
-          <GlassButton size="lg" disabled={busy} onClick={() => { setPending(undefined); setRemove(undefined); setError('') }}>取消</GlassButton>
-          <GlassDialogClose type="submit" variant="solid" disabled={busy}>{busy ? '处理中…' : pending ? '确认恢复' : '确认移除'}</GlassDialogClose>
+          <GlassButton size="lg" material="tinted" className={secondaryButton} disabled={busy} onClick={() => { setPending(undefined); setRemove(undefined); setError('') }}>取消</GlassButton>
+          <GlassDialogClose type="submit" variant="solid" className={confirmButton} disabled={busy}>{busy ? '处理中…' : pending ? '确认恢复' : '确认移除'}</GlassDialogClose>
         </GlassDialogFooter>
       </form> : <GlassDialogFooter><GlassDialogClose disabled={busy}>完成</GlassDialogClose></GlassDialogFooter>}
     </GlassDialogContent>

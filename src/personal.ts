@@ -30,6 +30,13 @@ export function usePersonal(sites: Site[]) {
   const [history, setHistory] = useList('navhub-recent')
   const [collapsed, setCollapsed] = useList('navhub-collapsed')
   const [view, setView] = useList('navhub-view')
+  const [small, setSmall] = useState(() => matchMedia('(max-width: 600px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(max-width: 600px)')
+    const sync = () => setSmall(media.matches)
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
   const byUrl = new Map(sites.map(site => [site.url, site]))
   const resolve = (urls: string[]) => urls.flatMap(url => byUrl.get(url) ?? [])
   const toggle = (list: string[], value: string) =>
@@ -48,7 +55,7 @@ export function usePersonal(sites: Site[]) {
     collapsed,
     toggleSection: (id: string) => setCollapsed(toggle(collapsed, id)),
     expand: (id: string) => setCollapsed(collapsed.filter(item => item !== id)),
-    view: view[0],
+    compact: view[0] ? view[0] === 'compact' : small,
     changeView: (compact: boolean) => setView([compact ? 'compact' : 'standard']),
   }
 }

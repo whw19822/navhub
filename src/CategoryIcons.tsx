@@ -26,7 +26,7 @@ export function IconPicker({ value, onPick }: { value: CategoryIcon, onPick: (ic
     {(Object.keys(categoryIcons) as CategoryIcon[]).map(icon =>
       <button type="button" key={icon} aria-pressed={icon === value} title={categoryIcons[icon]}
         onClick={() => onPick(icon)}
-        className="relative flex min-h-15 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200/70 bg-white/75 text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 aria-pressed:border-blue-400 aria-pressed:bg-blue-100 aria-pressed:text-blue-800 dark:border-white/10 dark:bg-[#263047] dark:text-slate-200 dark:hover:bg-blue-400/15 dark:hover:text-blue-200 dark:aria-pressed:border-blue-400 dark:aria-pressed:bg-blue-500/25 dark:aria-pressed:text-blue-100">
+        className="relative flex min-h-15 flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-[var(--secondary)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--accent)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--wash)] aria-pressed:text-[var(--accent)]">
         <CategorySymbol icon={icon} size={21}/>
         <span className="whitespace-nowrap text-[11px]">{categoryIcons[icon]}</span>
         {icon === value && <Check aria-hidden className="absolute right-1 top-1" size={12} strokeWidth={3}/>}

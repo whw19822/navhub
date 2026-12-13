@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { formField } from './fieldStyles'
+import { confirmButton, dialogSurface, formField, secondaryButton } from './fieldStyles'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { ArrowLeft, Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { GlassButton } from '@/components/liquid-glass'
@@ -91,11 +91,11 @@ export function Categories({ data, save, open, close }: { data: Catalog, save: S
   }
 
   return <GlassDialog open={open} onOpenChange={next => { if (!next && !busy) close() }}>
-    <GlassDialogContent initialFocus="content" tint={0.97} className="[--glass-tint:#f6f8ff] dark:[--glass-tint:#1b2335]">
+    <GlassDialogContent initialFocus="content" {...dialogSurface}>
       <GlassDialogTitle>{picking !== null ? '选择分类图标' : remove ? '将网站移至其他分类' : '管理分类'}</GlassDialogTitle>
       {picking !== null ? <>
         <div className="flex items-center gap-3">
-          <GlassButton icon={<ArrowLeft/>} iconPosition="start" size="sm" onClick={() => setPicking(null)}>返回</GlassButton>
+          <GlassButton material="tinted" className={secondaryButton} icon={<ArrowLeft/>} iconPosition="start" onClick={() => setPicking(null)}>返回</GlassButton>
           <span className="truncate text-sm text-[var(--secondary)]">{target?.name || draft.trim() || '新分类'}</span>
         </div>
         <IconPicker value={target?.icon ?? newIcon} onPick={chooseIcon}/>
@@ -103,30 +103,30 @@ export function Categories({ data, save, open, close }: { data: Catalog, save: S
         <p className="text-sm text-[var(--secondary)]">删除「{remove.name}」后，其中的 {count(remove.id)} 个网站会移至所选分类的末尾。</p>
         <CategorySelect label="移至" categories={rows.filter(row => row.id !== remove.id)} value={destination} onChange={setDestination}/>
         <div className="flex justify-end gap-2">
-          <GlassButton onClick={() => { setRemove(undefined); setDestination(undefined) }}>返回</GlassButton>
-          <GlassButton disabled={!destination} material="tinted" className="bg-blue-600 text-white"
+          <GlassButton material="tinted" className={secondaryButton} onClick={() => { setRemove(undefined); setDestination(undefined) }}>返回</GlassButton>
+          <GlassButton disabled={!destination} material="tinted" className="primary-action"
             onClick={() => discard(remove, destination)}>移动并删除分类</GlassButton>
         </div>
       </> : <>
         <form className="flex items-center gap-2" ref={form} onSubmit={addOrRename}>
-          <GlassButton type="button" className="w-10 !px-0 text-blue-700 dark:text-blue-300" icon={<CategorySymbol icon={draftIcon}/>}
+          <GlassButton type="button" material="tinted" className={secondaryButton + ' w-10 !px-0'} icon={<CategorySymbol icon={draftIcon}/>}
             aria-label="选择分类图标" title="选择分类图标" onClick={() => setPicking(rename ?? 'new')}/>
           <Field name="category" className="min-w-0 flex-1">
             <FieldLabel className="sr-only">分类名称</FieldLabel>
             <GlassInput {...formField} maxLength={24} value={draft} onValueChange={setDraft} clearLabel="清空名称"
               placeholder={rename === null ? '新分类名称' : '输入分类名称'}/>
           </Field>
-          {rename !== null && <GlassButton type="button" className="w-10 !px-0" icon={<X/>} aria-label="取消重命名" onClick={reset}/>}
-          <GlassButton type="submit" icon={rename === null ? <Plus/> : <Check/>} disabled={!draft.trim()} iconPosition="start">
+          {rename !== null && <GlassButton type="button" material="tinted" className={secondaryButton + ' w-10 !px-0'} icon={<X/>} aria-label="取消重命名" onClick={reset}/>}
+          <GlassButton type="submit" material="tinted" className={secondaryButton} icon={rename === null ? <Plus/> : <Check/>} disabled={!draft.trim()} iconPosition="start">
             {rename === null ? '添加' : '改名'}
           </GlassButton>
         </form>
         <p className="text-xs text-[var(--muted)]">点图标更换。拖动或依次点按两个手柄排序，保存后全员可见。</p>
         <div className="dialog-scroll min-h-0 overflow-y-auto">
           <SortList items={rows} change={setRows} className="space-y-1.5">
-            {(row, grip) => <div className="category-row flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-[#263047] p-2">
+            {(row, grip) => <div className="category-row flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2">
               {grip}
-              <button type="button" className="row-action bg-blue-50 text-blue-700! dark:bg-blue-400/15 dark:text-blue-200!" aria-label={'更换' + row.name + '图标'}
+              <button type="button" className="row-action bg-[var(--wash)] text-[var(--accent)]!" aria-label={'更换' + row.name + '图标'}
                 title="更换分类图标" onClick={() => setPicking(row.id)}>
                 <CategorySymbol icon={row.icon}/>
               </button>
@@ -150,7 +150,7 @@ export function Categories({ data, save, open, close }: { data: Catalog, save: S
         <form onSubmit={e => { e.preventDefault(); void commit() }}>
         <GlassDialogFooter>
           <GlassDialogClose disabled={busy}>取消</GlassDialogClose>
-          <GlassDialogClose type="submit" variant="solid" disabled={busy}>{busy ? '保存中…' : '保存分类'}</GlassDialogClose>
+          <GlassDialogClose type="submit" variant="solid" className={confirmButton} disabled={busy}>{busy ? '保存中…' : '保存分类'}</GlassDialogClose>
         </GlassDialogFooter>
         </form>
       </>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { formField } from './fieldStyles'
+import { confirmButton, dialogSurface, formField, secondaryButton } from './fieldStyles'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { ImagePlus, Link2, Tags, Type, Upload } from 'lucide-react'
 import {
@@ -112,7 +112,7 @@ export function Editor({ site, categories, categoryId, open, close, save, select
   }
 
   if (site && removing) return <GlassDialog open={open} onOpenChange={next => { if (!next && !busy) close() }}>
-    <GlassDialogContent initialFocus="content" tint={0.99} className="[--glass-tint:#f6f8fc] dark:[--glass-tint:#1b2335]">
+    <GlassDialogContent initialFocus="content" {...dialogSurface}>
       <GlassDialogTitle>移除网站？</GlassDialogTitle>
       <p className="break-all text-sm">将从部门目录中移除「{site.name}」，所有成员都会看到此更改。</p>
       {error && <p role="alert" className="field-error">{error}</p>}
@@ -124,12 +124,12 @@ export function Editor({ site, categories, categoryId, open, close, save, select
   </GlassDialog>
 
   return <GlassDialog open={open} onOpenChange={next => { if (!next && !busy) close() }}>
-    <GlassDialogContent initialFocus="input[name=name]" tint={0.99} blur={18} dim={0.38} className="[--glass-tint:#f6f8fc] dark:[--glass-tint:#1b2335] text-slate-900 dark:text-slate-100">
+    <GlassDialogContent initialFocus="input[name=name]" {...dialogSurface}>
       <GlassDialogTitle>{site ? '编辑网站' : '添加网站'}</GlassDialogTitle>
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
         <div className="dialog-scroll min-h-0 space-y-4 overflow-y-auto px-1 pt-1 pb-4">
           <div className="flex items-center gap-3">
-            <span className="brand-icon">{icon || preview.url || siteName.trim() ? <SiteIcon site={preview}/> : <ImagePlus className="text-slate-400"/>}</span>
+            <span className="brand-icon">{icon || preview.url || siteName.trim() ? <SiteIcon site={preview}/> : <ImagePlus className="text-neutral-500"/>}</span>
             <input hidden ref={file} type="file" aria-label="选择网站图标" accept=".png,.jpg,.jpeg,.webp,.ico,.svg,.gif"
               onChange={event => {
                 const image = event.currentTarget.files?.[0]
@@ -138,12 +138,12 @@ export function Editor({ site, categories, categoryId, open, close, save, select
               }}/>
             <div className="min-w-0">
               <div className="flex items-center gap-3">
-                <GlassButton type="button" size="sm" icon={<Upload/>} iconPosition="start" disabled={uploading || busy} onClick={() => file.current?.click()}>
+                <GlassButton type="button" material="tinted" className={secondaryButton} icon={<Upload/>} iconPosition="start" disabled={uploading || busy} onClick={() => file.current?.click()}>
                   {uploading ? '处理中…' : icon ? '更换图标' : '上传图标'}
                 </GlassButton>
-                {icon && <button type="button" className="text-xs text-blue-700 dark:text-blue-300" onClick={() => setIcon(null)}>移除上传图标</button>}
+                {icon && <button type="button" className="text-xs text-[var(--accent)]" onClick={() => setIcon(null)}>移除上传图标</button>}
               </div>
-              <p className="mt-1.5 text-xs text-[var(--muted)]">上传图片优先（最大 2 MB），未上传时使用网站图标或名称首字。</p>
+              <p className="mt-2 text-xs leading-5 text-[var(--muted)]">图片最大 2 MB。默认显示网站图标或名称首字。</p>
             </div>
           </div>
           <Field name="name" className="grid gap-1.5">
@@ -166,7 +166,7 @@ export function Editor({ site, categories, categoryId, open, close, save, select
         {error && <p role="alert" className="field-error">{error}</p>}
         <GlassDialogFooter>
           <GlassDialogClose disabled={busy}>取消</GlassDialogClose>
-          <GlassDialogClose type="submit" variant="solid" disabled={busy || uploading}>{busy ? '保存中…' : site ? '保存' : '添加'}</GlassDialogClose>
+          <GlassDialogClose type="submit" variant="solid" className={confirmButton} disabled={busy || uploading}>{busy ? '保存中…' : site ? '保存' : '添加'}</GlassDialogClose>
         </GlassDialogFooter>
       </form>
     </GlassDialogContent>

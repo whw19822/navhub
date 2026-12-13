@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpDown, Check, ChevronDown, Ellipsis, FolderCog, Folders, Link2, Plus, Settings, Shield, ShieldCheck, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, Ellipsis, FolderCog, Plus, Settings, Shield, ShieldCheck, X } from 'lucide-react'
 import {
   GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, GlassDropdownMenuItem,
 } from '@/components/liquid-glass/glass-dropdown-menu'
@@ -13,7 +13,6 @@ import { DirectoryTools } from './DirectoryTools'
 import { WebsiteCard } from './WebsiteCard'
 import { Search } from './Search'
 import { ThemeButton } from './ThemeButton'
-import { Flight } from './Flight'
 import { Editor } from './Panels'
 import { CategorySymbol } from './CategoryIcons'
 import { Administration } from './Administration'
@@ -22,8 +21,21 @@ import { SortList } from './SortList'
 import '@fontsource-variable/inter/index.css'
 import './index.css'
 
-const primary = 'bg-[#315dee] dark:bg-[#405ee0] text-white'
 const adminViewKey = 'navhub-admin-view'
+
+// Only frost the full bar once content starts passing under it.
+function Header({ children }: { children: ReactNode }) {
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const update = () => header.current?.toggleAttribute('data-scrolled', window.scrollY > 12)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  return <header ref={header} className="top-header">
+    <div className="page-width topbar">{children}</div>
+  </header>
+}
 
 function App() {
   const [group, setGroup] = useState(0)
@@ -82,67 +94,59 @@ function App() {
     finally { setBusy(false) }
   }
 
-  return <div className="shell min-h-dvh" data-view={personal.view} data-sorting={!!order}>
-    <header className="top-header">
-      <div className="page-width topbar">
-        <div className="brand flex items-center gap-2.5 whitespace-nowrap">
-          <img src="/compass.svg" className="size-9" alt=""/>
-          <span className="text-[23px] font-[740] tracking-[-.055em]">NavHub</span>
-          <span className="department">部门导航</span>
-        </div>
-        <Search data={data} recent={personal.recent} clear={personal.clearHistory} visit={personal.visit}
-          add={data.revision && !order ? query => edit(undefined, undefined, false, query) : undefined}/>
-        <div className="actions">
-          {isAdmin && <>
-            <GlassButton size="lg" tint={0.65} blur={5} className="tool icon-tool desktop-only" aria-label="管理员与备份"
-              title="管理员与备份" disabled={!!order} onClick={settings} icon={<Settings/>}/>
-            <GlassButton size="lg" material="tinted" className="tool manage-button desktop-only" disabled={!!order}
-              onClick={manage} icon={<FolderCog/>} iconPosition="start">管理分类</GlassButton>
-            <GlassDropdownMenu tempo="quick">
-              <GlassDropdownMenuTrigger aria-label="更多管理操作" disabled={!!order} className="tool icon-tool mobile-only"><Ellipsis/></GlassDropdownMenuTrigger>
-              <GlassDropdownMenuContent align="end" className="admin-menu">
-                <GlassDropdownMenuItem value="categories" onSelect={manage}><FolderCog/>管理分类</GlassDropdownMenuItem>
-                <GlassDropdownMenuItem value="sort" disabled={!sort} onSelect={sort}><ArrowUpDown/>调整排序</GlassDropdownMenuItem>
-                <GlassDropdownMenuItem value="admins" onSelect={settings}><Settings/>管理员与备份</GlassDropdownMenuItem>
-              </GlassDropdownMenuContent>
-            </GlassDropdownMenu>
-            <span aria-hidden className="action-divider desktop-only"/>
-          </>}
-          <ThemeButton/>
-          {data.isAdmin && <GlassButton size="lg" tint={isAdmin ? 0.9 : 0.65} blur={5}
-            className="tool icon-tool admin-toggle" aria-label="管理员视角" aria-pressed={isAdmin}
-            title={order ? '请先保存或取消排序' : isAdmin ? '退出管理员视角' : '进入管理员视角'}
-            icon={isAdmin ? <ShieldCheck/> : <Shield/>} disabled={!!order}
-            onClick={toggleAdminView}/>}
-          <GlassButton size="lg" material="tinted" className={primary + ' add-site'} icon={<Plus/>} iconPosition="start"
-            aria-label="添加网站" disabled={!data.revision || !!order} onClick={() => edit()}><span>添加网站</span></GlassButton>
-        </div>
+  return <div className="shell min-h-dvh" data-view={personal.compact ? 'compact' : 'standard'} data-sorting={!!order}>
+    <div className="glass-texture" aria-hidden="true"/>
+    <Header>
+      <div className="brand flex items-center gap-3 whitespace-nowrap">
+        <img src="/compass.svg" width="40" height="40" alt=""/>
+        <span className="wordmark">NavHub</span>
+        <span className="department">部门导航</span>
       </div>
-    </header>
+      <Search data={data} recent={personal.recent} clear={personal.clearHistory} visit={personal.visit}
+        add={data.revision && !order ? query => edit(undefined, undefined, false, query) : undefined}/>
+      <div className="actions">
+        {isAdmin && <>
+          <GlassButton size="lg" tint={0.54} className="tool icon-tool desktop-only" aria-label="管理员与备份"
+            title="管理员与备份" disabled={!!order} onClick={settings} icon={<Settings/>}/>
+          <GlassButton size="lg" material="tinted" className="tool manage-button desktop-only" disabled={!!order}
+            onClick={manage} icon={<FolderCog/>} iconPosition="start">管理分类</GlassButton>
+          <GlassDropdownMenu tempo="quick">
+            <GlassDropdownMenuTrigger aria-label="更多管理操作" disabled={!!order} className="tool icon-tool mobile-only"><Ellipsis/></GlassDropdownMenuTrigger>
+            <GlassDropdownMenuContent align="end" className="admin-menu">
+              <GlassDropdownMenuItem value="categories" onSelect={manage}><FolderCog/>管理分类</GlassDropdownMenuItem>
+              <GlassDropdownMenuItem value="sort" disabled={!sort} onSelect={sort}><ArrowUpDown/>调整排序</GlassDropdownMenuItem>
+              <GlassDropdownMenuItem value="admins" onSelect={settings}><Settings/>管理员与备份</GlassDropdownMenuItem>
+            </GlassDropdownMenuContent>
+          </GlassDropdownMenu>
+          <span aria-hidden className="action-divider desktop-only"/>
+        </>}
+        <ThemeButton/>
+        {data.isAdmin && <GlassButton size="lg" tint={isAdmin ? 0.9 : 0.54}
+          className="tool icon-tool admin-toggle" aria-label="管理员视角" aria-pressed={isAdmin}
+          title={order ? '请先保存或取消排序' : isAdmin ? '退出管理员视角' : '进入管理员视角'}
+          icon={isAdmin ? <ShieldCheck/> : <Shield/>} disabled={!!order}
+          onClick={toggleAdminView}/>}
+        <GlassButton size="lg" material="tinted" className="primary-action add-site" icon={<Plus/>} iconPosition="start"
+          aria-label="添加网站" disabled={!data.revision || !!order} onClick={() => edit()}><span>添加网站</span></GlassButton>
+      </div>
+    </Header>
     <main className="page-width relative">
-      <div className="heading">
-        <Flight/>
-        <div className="relative">
-          <h1>网站目录</h1>
-          <p className="directory-meta">
-            <span><Folders size={16}/>{categories.length} 个分类</span>
-            <span><Link2 size={16}/>{sites.length} 个网站</span>
-          </p>
-        </div>
+      <div className="directory-header">
+        <h1 className="sr-only min-[850px]:not-sr-only">网站目录</h1>
+        <DirectoryTools categories={categories} active={active} select={setGroup} sort={sort}
+          compact={personal.compact} changeView={personal.changeView}/>
       </div>
-      <DirectoryTools categories={categories} active={active} select={setGroup} sort={sort}
-        view={personal.view} changeView={personal.changeView}/>
-      {order && <div className="sort-note sticky z-10 mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900 dark:bg-[#1d2e4d] dark:border-blue-400/30 dark:text-blue-100 shadow-sm">
+      {order && <div className="sort-note sticky z-10 mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2 text-sm shadow-sm">
         <span>拖动或依次点按同一分类的两个手柄排序。</span>
         <div className="flex gap-2">
           <GlassButton icon={<X/>} iconPosition="start" disabled={busy} onClick={() => setOrder(null)}>取消</GlassButton>
-          <GlassButton material="tinted" className={primary} icon={<Check/>} iconPosition="start" disabled={busy} onClick={commitOrder}>保存排序</GlassButton>
+          <GlassButton material="tinted" className="primary-action" icon={<Check/>} iconPosition="start" disabled={busy} onClick={commitOrder}>保存排序</GlassButton>
         </div>
       </div>}
       {offline && <div className="mt-5 flex items-center gap-3 text-sm text-red-700 dark:text-red-300" role="alert">
         目录连接失败 <button onClick={() => reload()} className="underline">重试</button>
       </div>}
-      {!data.revision && !offline && <p className="py-10 text-sm text-slate-500 dark:text-slate-300">正在载入部门网站…</p>}
+      {!data.revision && !offline && <p className="py-10 text-sm text-[var(--muted)]">正在载入部门网站…</p>}
       <div className="collection">
         {sections.map(category => {
           const { items, id } = category
@@ -154,7 +158,7 @@ function App() {
               remove={isAdmin ? () => edit(site, undefined, true) : undefined} grip={grip}
               favorite={personal.isFavorite(site.url)} toggle={personal.toggleFavorite} visit={personal.visit}/>
           }
-          return <section key={category.id} aria-label={category.name} className="site-group" data-color={(category.id - 1) % 5}>
+          return <section key={category.id} aria-label={category.name} className="site-group" data-count={items.length}>
             <div className="group-title flex items-center gap-2.5">
               <h2 className="min-w-0">
                 {!active && !order ? <button className="group-toggle" aria-expanded={!collapsed} onClick={() => personal.toggleSection(sectionId)}>
@@ -170,8 +174,8 @@ function App() {
               </h2>
               {id === 0 && <span className="personal-note">仅此浏览器</span>}
             </div>
-            {collapsed ? null : !items.length ? <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 p-6 text-center text-sm text-[var(--muted)]">
-              此分类还没有网站{!order && <button className="ml-3 font-medium text-blue-700 dark:text-blue-300" onClick={() => edit(undefined, category.id)}>添加网站</button>}
+            {collapsed ? null : !items.length ? <div className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--tray)] p-6 text-center text-sm text-[var(--muted)]">
+              此分类还没有网站{!order && <button className="ml-3 font-medium text-[var(--accent)]" onClick={() => edit(undefined, category.id)}>添加网站</button>}
             </div> : order ?
               <SortList items={items} className="sites grid" change={next => {
                 let index = 0
@@ -194,7 +198,7 @@ function App() {
     {isAdmin && <Administration key={admin.key} data={data} open={admin.open} save={save}
       close={() => setAdmin(previous => ({ ...previous, open: false }))} restored={() => setGroup(0)}/>}
     {isAdmin && <Categories key={manager.key} data={data} open={manager.open} save={save} close={() => setManager(previous => ({ ...previous, open: false }))}/>}
-    <GlassToaster className="[--glass-tint:#f7f9ff] dark:[--glass-tint:#1e293b]" tint={0.95} side="bottom" align="center" title="通知" labels={{ less: '收起', clear: '清空' }}/>
+    <GlassToaster className="[--glass-tint:var(--panel)]" tint={0.9} side="bottom" align="center" title="通知" labels={{ less: '收起', clear: '清空' }}/>
   </div>
 }
 

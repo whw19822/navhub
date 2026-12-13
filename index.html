@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f8fc" />
+    <meta name="theme-color" content="#e6e7e8" />
     <script>
       // Choose the palette before the first paint, including on refresh.
       (() => {
@@ -11,7 +11,7 @@
         try { preference = localStorage.getItem('navhub-theme') } catch {}
         if (preference === 'dark' || (!preference && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark')
-          document.querySelector('meta[name="theme-color"]').content = '#101523'
+          document.querySelector('meta[name="theme-color"]').content = '#1a1d1f'
         }
       })()
     </script>
